@@ -1,0 +1,14 @@
+# Sample robots.txt used in the README
+User-agent: GPTBot
+User-agent: CCBot
+Disallow: /
+
+User-agent: ClaudeBot
+Disallow: /private/
+
+User-agent: *
+Content-Signal: search=yes, ai-train=no
+Disallow: /admin/
+Allow: /
+
+Sitemap: https://example.com/sitemap.xml
