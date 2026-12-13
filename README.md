@@ -266,4 +266,4 @@ npm test
 
 ## License
 
-[MIT](LICENSE) © Diana Peñas
+[MIT](LICENSE) © Diana Peñas · [DidiFlash](https://didiflash.com)
