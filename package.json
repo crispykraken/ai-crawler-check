@@ -1,7 +1,16 @@
 {
-  "name": "ai-crawler-check",
+  "name": "@crispykraken/ai-crawler-check",
   "version": "0.1.0",
   "description": "Check whether a site's robots.txt lets AI crawlers in, and whether its llms.txt follows the llmstxt.org format.",
+  "author": "Diana Peñas",
+  "homepage": "https://github.com/crispykraken/ai-crawler-check#readme",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/crispykraken/ai-crawler-check.git"
+  },
+  "bugs": {
+    "url": "https://github.com/crispykraken/ai-crawler-check/issues"
+  },
   "type": "module",
   "bin": {
     "ai-crawler-check": "bin/ai-crawler-check.js"
@@ -14,7 +23,8 @@
     "bin",
     "src",
     "README.md",
-    "LICENSE"
+    "LICENSE",
+    "CHANGELOG.md"
   ],
   "scripts": {
     "test": "node --test"
@@ -33,5 +43,8 @@
     "geo",
     "aeo"
   ],
-  "license": "MIT"
+  "license": "MIT",
+  "publishConfig": {
+    "access": "public"
+  }
 }

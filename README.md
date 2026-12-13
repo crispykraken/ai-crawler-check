@@ -5,7 +5,7 @@ Check whether a site's `robots.txt` lets AI crawlers in, and whether its `llms.t
 One command, no dependencies, no API keys. Report in English or Spanish, or JSON for scripts.
 
 ```bash
-node bin/ai-crawler-check.js example.com
+npx @crispykraken/ai-crawler-check example.com
 ```
 
 ## Why
@@ -34,17 +34,25 @@ This tool reads a site's `robots.txt` the way a crawler would and tells you, cra
 
 You need [Node.js](https://nodejs.org/) 18 or newer. There is nothing else to install.
 
+Run it once, without installing:
+
+```bash
+npx @crispykraken/ai-crawler-check example.com
+```
+
+Or install it as a command you can use from any folder:
+
+```bash
+npm install -g @crispykraken/ai-crawler-check
+ai-crawler-check example.com
+```
+
+From the source code:
+
 ```bash
 git clone https://github.com/crispykraken/ai-crawler-check.git
 cd ai-crawler-check
 node bin/ai-crawler-check.js example.com
-```
-
-To use it as a command from any folder:
-
-```bash
-npm link
-ai-crawler-check example.com
 ```
 
 ## Usage
@@ -198,7 +206,8 @@ The list lives in [`src/crawlers.js`](src/crawlers.js). Pull requests with a lin
 The core uses only `fetch` and `URL`, so it also runs in browsers and Cloudflare Workers.
 
 ```js
-import { check } from './src/index.js';
+// npm install @crispykraken/ai-crawler-check
+import { check } from '@crispykraken/ai-crawler-check';
 
 const result = await check('example.com', { path: '/blog/' });
 console.log(result.summary);
