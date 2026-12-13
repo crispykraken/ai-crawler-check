@@ -2,7 +2,14 @@
 // them), caps the body size and times out. Uses only the global fetch, so it
 // also runs in browsers and Cloudflare Workers.
 
-export const DEFAULT_USER_AGENT = 'ai-crawler-check/0.1';
+export const DEFAULT_USER_AGENT = 'ai-crawler-check/0.2';
+
+// A normal desktop browser, used as the baseline for the page check and the
+// firewall test, so the answer matches what a visitor gets.
+export const BROWSER_USER_AGENT = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36';
+
+export const ACCEPT_TEXT = 'text/plain, text/markdown;q=0.9, */*;q=0.5';
+export const ACCEPT_HTML = 'text/html,application/xhtml+xml;q=0.9,*/*;q=0.8';
 
 export async function fetchText(url, options = {}) {
   const {
@@ -10,6 +17,7 @@ export async function fetchText(url, options = {}) {
     timeoutMs = 10000,
     maxRedirects = 5,
     maxBytes = 512 * 1024,
+    accept = ACCEPT_TEXT,
     fetchImpl = globalThis.fetch,
   } = options;
 
@@ -27,7 +35,7 @@ export async function fetchText(url, options = {}) {
         signal: controller.signal,
         headers: {
           'user-agent': userAgent,
-          accept: 'text/plain, text/markdown;q=0.9, */*;q=0.5',
+          accept,
         },
       });
     } catch (err) {
@@ -57,6 +65,7 @@ export async function fetchText(url, options = {}) {
         finalUrl: current,
         status: response.status,
         contentType: response.headers.get('content-type') || '',
+        headers: headersToObject(response.headers),
         text,
         bytes,
         truncated,
@@ -67,6 +76,7 @@ export async function fetchText(url, options = {}) {
         url,
         finalUrl: current,
         status: response.status,
+        headers: headersToObject(response.headers),
         error: err?.name === 'AbortError' ? 'timeout' : String(err?.message || err),
         redirects,
       };
@@ -76,6 +86,12 @@ export async function fetchText(url, options = {}) {
   }
 
   return { url, finalUrl: current, status: null, error: 'too_many_redirects', redirects };
+}
+
+function headersToObject(headers) {
+  const out = {};
+  for (const [name, value] of headers) out[name.toLowerCase()] = value;
+  return out;
 }
 
 async function readCapped(response, maxBytes) {

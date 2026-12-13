@@ -4,13 +4,17 @@
 import { CRAWLERS, CATEGORIES } from './crawlers.js';
 import { parseRobots, checkCrawler } from './robots.js';
 import { analyzeLlms } from './llms.js';
-import { fetchText, looksLikeHtml } from './fetch.js';
+import { fetchText, looksLikeHtml, BROWSER_USER_AGENT, ACCEPT_HTML } from './fetch.js';
+import { analyzePage } from './page.js';
+import { firewallTest } from './firewall.js';
 
 export { CRAWLERS, CATEGORIES } from './crawlers.js';
 export { parseRobots, checkCrawler, evaluate, selectGroup } from './robots.js';
 export { analyzeLlms } from './llms.js';
+export { analyzePage, parseMetaRobots, parseXRobotsTag, visibleText, countWords } from './page.js';
+export { firewallTest, BOT_AGENTS } from './firewall.js';
 
-export const VERSION = '0.1.0';
+export const VERSION = '0.2.0';
 
 export function normalizeTarget(input) {
   let raw = String(input || '').trim();
@@ -48,12 +52,20 @@ export async function check(input, options = {}) {
   const llmsUrl = origin + '/llms.txt';
   const llmsFullUrl = origin + '/llms-full.txt';
 
-  const [robotsRes, llmsRes, llmsFullRes] = await Promise.all([
+  // The page check needs a real host. A local robots.txt test without a
+  // site has none.
+  const wantPage = !options.skipPage && !/\.invalid$/i.test(new URL(origin).hostname);
+  const pageUrl = origin + path;
+
+  const [robotsRes, llmsRes, llmsFullRes, pageRes] = await Promise.all([
     options.robotsText != null
       ? Promise.resolve({ url: robotsUrl, finalUrl: robotsUrl, status: 200, text: options.robotsText, redirects: [], local: true })
       : fetchText(robotsUrl, { ...fetchOpts, maxBytes: 500 * 1024 }),
     options.skipLlms ? null : fetchText(llmsUrl, { ...fetchOpts, maxBytes: 1024 * 1024 }),
     options.skipLlms ? null : fetchText(llmsFullUrl, { ...fetchOpts, maxBytes: 16 * 1024 }),
+    wantPage
+      ? fetchText(pageUrl, { ...fetchOpts, userAgent: options.userAgent || BROWSER_USER_AGENT, accept: ACCEPT_HTML, maxBytes: 2 * 1024 * 1024 })
+      : null,
   ]);
 
   const robots = buildRobots(robotsRes);
@@ -78,6 +90,18 @@ export async function check(input, options = {}) {
     };
   }
 
+  const page = pageRes ? analyzePage(pageRes, CRAWLERS.map((c) => c.token)) : null;
+  let firewall = null;
+  if (pageRes && options.firewall) {
+    const robotsAllowed = Object.fromEntries(crawlers.map((c) => [c.token, c.path.allowed]));
+    firewall = await firewallTest(pageRes.finalUrl || pageUrl, pageRes, {
+      timeoutMs: options.timeoutMs,
+      fetchImpl: options.fetchImpl,
+      delayMs: options.firewallDelayMs,
+      robotsAllowed,
+    });
+  }
+
   return {
     tool: { name: 'ai-crawler-check', version: VERSION },
     checkedAt: new Date().toISOString(),
@@ -88,6 +112,8 @@ export async function check(input, options = {}) {
     summary,
     llms: llmsRes ? buildLlms(llmsRes) : null,
     llmsFull: llmsFullRes ? { url: llmsFullUrl, status: llmsFullRes.status, found: isFound(llmsFullRes), error: llmsFullRes.error || null } : null,
+    page,
+    firewall,
   };
 }
 

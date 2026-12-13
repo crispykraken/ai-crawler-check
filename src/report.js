@@ -67,6 +67,50 @@ const T = {
     },
     note: 'robots.txt is a request, not a lock: it tells crawlers what you prefer, and only well-behaved crawlers follow it. Allowing a crawler does not mean any AI product will cite you.',
     fetchError: (e) => `request failed (${e})`,
+    allCrawlers: (n) => `All ${n} crawlers`,
+    otherCrawlers: (n) => `The other ${n} crawlers`,
+    seeFull: 'add --full to list them one by one',
+    page: 'Page',
+    pageChallenge: 'The site answered with a bot check page, even to a browser User-Agent, so the page could not be read from here.',
+    pageNotHtml: 'Not an HTML page, so meta tags and text were not checked.',
+    pageNotOk: (s) => `The page answered ${s}, so meta tags and text were not checked.`,
+    noDirectives: 'No robots meta tag or X-Robots-Tag that limits search or AI',
+    scopeAll: 'all bots',
+    source: { meta: 'meta tag', header: 'X-Robots-Tag' },
+    directiveWhy: {
+      noindex: 'search engines won\'t show this page, and AI search built on them won\'t either',
+      none: 'same as noindex and nofollow',
+      nosnippet: 'Google shows no text from the page, and says this also keeps it out of AI Overviews and AI Mode',
+      'max-snippet:0': 'same as nosnippet',
+      noai: 'unofficial: no major AI vendor documents support for it',
+      noimageai: 'unofficial: no major AI vendor documents support for it',
+    },
+    textOk: (w) => `Text visible without JavaScript: ${w} words`,
+    textLow: (w) => `Little text without JavaScript: ${w} words. Check that the main content is in the HTML.`,
+    textJs: (w) => `The page seems to need JavaScript: ${w} words without it. Many AI crawlers don't run JavaScript, so they may see an almost empty page.`,
+    appShell: 'The HTML has an empty app container (#root, #__next or similar) that JavaScript fills in.',
+    noscriptJs: 'A <noscript> message asks visitors to turn on JavaScript.',
+    pageTitle: 'Title',
+    allowedMany: 'allowed',
+    blockedMany: 'BLOCKED',
+    firewall: 'Firewall test',
+    firewallHint: 'Firewall test not run. Add --firewall to ask for the page as GPTBot, ClaudeBot and other AI bots and compare with a browser.',
+    browser: 'browser',
+    firewallInconclusive: (s) => `The page did not answer a browser normally (${s}), so the bot answers can't be compared.`,
+    verdict: {
+      same: 'same as a browser',
+      blocked: 'BLOCKED by the server',
+      challenge: 'BOT CHECK page',
+      different: 'different answer from a browser',
+      limited: 'too many requests (429)',
+      error: 'request failed',
+    },
+    limitedNote: (n) => `${n} answered 429 (too many requests). That can be the firewall or just the site slowing down repeated requests; run the test again later to tell them apart.`,
+    robotsAllows: 'robots.txt allows it',
+    robotsBlocks: 'robots.txt also blocks it',
+    firewallSummary: (b, t) => `${b} of ${t} bots blocked or sent to a bot check by the server`,
+    firewallConflict: (n) => `${n} of them ${n === 1 ? 'is' : 'are'} allowed by robots.txt, so the block comes from the server or firewall, not from robots.txt.`,
+    firewallCaveat: 'A clue, not proof: these requests come from your connection, not from the vendors\' servers. Some firewalls also check the bot\'s real IP address.',
   },
   es: {
     title: 'Revisión de rastreadores de IA',
@@ -132,8 +176,52 @@ const T = {
       bad_items: (c) => `${c.count} elemento(s) de lista sin el formato - [nombre](url): notas`,
       bad_urls: (c) => `${c.count} enlace(s) con una URL no válida`,
     },
-    note: 'El robots.txt es una petición, no un candado: dice lo que prefieres y solo lo siguen los rastreadores que se portan bien. Permitir un rastreador no garantiza que ninguna IA te cite.',
+    note: 'El robots.txt es una petición, no un candado: dice lo que prefieres y solo lo siguen los rastreadores que se portan bien. Permitir un rastreador no garantiza que una IA te cite.',
     fetchError: (e) => `la petición falló (${e})`,
+    allCrawlers: (n) => `Los ${n} rastreadores`,
+    otherCrawlers: (n) => `Los otros ${n} rastreadores`,
+    seeFull: 'añade --full para verlos uno por uno',
+    page: 'Página',
+    pageChallenge: 'El sitio respondió con una página de verificación anti-bots, incluso a un User-Agent de navegador, así que no se pudo leer la página desde aquí.',
+    pageNotHtml: 'No es una página HTML, así que no se revisaron las metaetiquetas ni el texto.',
+    pageNotOk: (s) => `La página respondió ${s}, así que no se revisaron las metaetiquetas ni el texto.`,
+    noDirectives: 'Ninguna metaetiqueta robots ni X-Robots-Tag que limite a buscadores o IA',
+    scopeAll: 'todos los bots',
+    source: { meta: 'metaetiqueta', header: 'X-Robots-Tag' },
+    directiveWhy: {
+      noindex: 'los buscadores no mostrarán la página, y las búsquedas con IA que se basan en ellos tampoco',
+      none: 'igual que noindex y nofollow',
+      nosnippet: 'Google no muestra texto de la página y dice que esto también la deja fuera de AI Overviews y AI Mode',
+      'max-snippet:0': 'igual que nosnippet',
+      noai: 'no es oficial: ninguna gran empresa de IA dice que la respete',
+      noimageai: 'no es oficial: ninguna gran empresa de IA dice que la respete',
+    },
+    textOk: (w) => `Texto visible sin JavaScript: ${w} palabras`,
+    textLow: (w) => `Poco texto sin JavaScript: ${w} palabras. Revisa que el contenido principal esté en el HTML.`,
+    textJs: (w) => `La página parece necesitar JavaScript: ${w} palabras sin él. Muchos rastreadores de IA no ejecutan JavaScript, así que pueden ver una página casi vacía.`,
+    appShell: 'El HTML tiene un contenedor de app vacío (#root, #__next o parecido) que se llena con JavaScript.',
+    noscriptJs: 'Un mensaje <noscript> pide activar JavaScript.',
+    pageTitle: 'Título',
+    allowedMany: 'permitidos',
+    blockedMany: 'BLOQUEADOS',
+    firewall: 'Prueba del firewall',
+    firewallHint: 'No se hizo la prueba del firewall. Añade --firewall para pedir la página como GPTBot, ClaudeBot y otros bots de IA y compararla con un navegador.',
+    browser: 'navegador',
+    firewallInconclusive: (s) => `La página no respondió con normalidad a un navegador (${s}), así que no se pueden comparar las respuestas de los bots.`,
+    verdict: {
+      same: 'igual que un navegador',
+      blocked: 'BLOQUEADO por el servidor',
+      challenge: 'página de VERIFICACIÓN anti-bots',
+      different: 'respuesta distinta a la del navegador',
+      limited: 'demasiadas peticiones (429)',
+      error: 'la petición falló',
+    },
+    limitedNote: (n) => `${n} respondieron 429 (demasiadas peticiones). Puede ser el firewall o solo el sitio frenando peticiones seguidas; repite la prueba más tarde para distinguirlo.`,
+    robotsAllows: 'el robots.txt sí lo permite',
+    robotsBlocks: 'el robots.txt también lo bloquea',
+    firewallSummary: (b, t) => `${b} de ${t} bots bloqueados o enviados a verificación por el servidor`,
+    firewallConflict: (n) => `${n === 1 ? 'Uno de ellos está permitido' : `${n} de ellos están permitidos`} en el robots.txt, así que el bloqueo viene del servidor o del firewall, no del robots.txt.`,
+    firewallCaveat: 'Es una pista, no una prueba: estas peticiones salen de tu conexión, no de los servidores de cada empresa. Algunos firewalls también revisan la IP real del bot.',
   },
 };
 
@@ -165,7 +253,7 @@ function why(decision, t) {
   return `${type}: ${r.pattern} (${t.line} ${r.line}, ${group})`;
 }
 
-export function renderText(result, { lang = 'en', color = false } = {}) {
+export function renderText(result, { lang = 'en', color = false, full = false } = {}) {
   const t = T[lang] || T.en;
   const c = colorizer(color);
   const out = [];
@@ -190,17 +278,41 @@ export function renderText(result, { lang = 'en', color = false } = {}) {
   }
   out.push('');
 
-  // Table
-  const header = [pad(t.crawler, 22), pad(t.vendor, 14), pad(t.type, 15), pad('/', 11)];
-  if (showPath) header.push(pad(truncate(result.path, 18), 19));
-  header.push(t.why);
-  out.push(c.dim(header.join('')));
-  for (const cr of result.crawlers) {
-    const cell = (d, w) => (d.allowed === null ? c.yellow(pad(t.unknown, w)) : d.allowed ? c.green(pad(t.allowed, w)) : c.red(pad(t.blocked, w)));
-    const row = [pad(cr.token, 22), pad(cr.vendor, 14), pad(t.cat[cr.category], 15), cell(cr.root, 11)];
-    if (showPath) row.push(cell(cr.path, 19));
-    row.push(c.dim(why(showPath ? cr.path : cr.root, t)));
-    out.push(row.join(''));
+  // Table: only crawlers with their own group get a row. The rest share the
+  // same answer, so they get one line per distinct answer.
+  const cell = (d, w) => (d.allowed === null ? c.yellow(pad(t.unknown, w)) : d.allowed ? c.green(pad(t.allowed, w)) : c.red(pad(t.blocked, w)));
+  const own = full ? result.crawlers : result.crawlers.filter((cr) => cr.root.matchedBy === 'self' || cr.path.matchedBy === 'self');
+  const rest = full ? [] : result.crawlers.filter((cr) => !own.includes(cr));
+  if (own.length) {
+    const header = [pad(t.crawler, 22), pad(t.vendor, 14), pad(t.type, 15), pad('/', 11)];
+    if (showPath) header.push(pad(truncate(result.path, 18), 19));
+    header.push(t.why);
+    out.push(c.dim(header.join('')));
+    for (const cr of own) {
+      const row = [pad(cr.token, 22), pad(cr.vendor, 14), pad(t.cat[cr.category], 15), cell(cr.root, 11)];
+      if (showPath) row.push(cell(cr.path, 19));
+      row.push(c.dim(why(showPath ? cr.path : cr.root, t)));
+      out.push(row.join(''));
+    }
+  }
+  if (rest.length) {
+    const groups = new Map();
+    for (const cr of rest) {
+      const key = JSON.stringify([cr.root, cr.path]);
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(cr);
+    }
+    const label = (n) => (own.length || groups.size > 1 ? t.otherCrawlers(n) : t.allCrawlers(n));
+    for (const list of groups.values()) {
+      const first = list[0];
+      const word = (d) => (d.allowed === null ? c.yellow(t.notChecked) : d.allowed ? c.green(t.allowedMany) : c.red(t.blockedMany));
+      let line = `${label(list.length)}: ${word(first.root)}`;
+      if (showPath) line += ` · ${result.path}: ${word(first.path)}`;
+      const d = showPath ? first.path : first.root;
+      if (d.matchedBy !== 'error') line += `  ${c.dim(`(${why(d, t)})`)}`;
+      out.push(line);
+    }
+    out.push(`  ${c.dim(t.seeFull)}`);
   }
   out.push('');
 
@@ -243,8 +355,76 @@ export function renderText(result, { lang = 'en', color = false } = {}) {
     out.push('');
   }
 
+  if (result.page) renderPage(result.page, t, c, out);
+  if (result.firewall) renderFirewall(result.firewall, t, c, out);
+  else if (result.page) { out.push(c.dim(t.firewallHint)); out.push(''); }
+
   out.push(c.dim(t.note));
   return out.join('\n');
+}
+
+function renderPage(p, t, c, out) {
+  const status = p.status == null ? c.yellow(t.fetchError(p.error)) : p.status >= 200 && p.status < 300 ? c.green(String(p.status)) : c.yellow(String(p.status));
+  out.push(`${c.bold(t.page)}  ${p.url}  ${status}`);
+  if (p.redirects.length) out.push(`  ${c.dim(t.redirected(p.finalUrl))}`);
+  if (p.title) out.push(`  ${c.dim(`${t.pageTitle}: ${truncate(p.title, 70)}`)}`);
+
+  if (p.status != null) {
+    if (!p.directives.length && p.isHtml && p.status >= 200 && p.status < 300 && !p.challenge) {
+      out.push(`  ${c.green('✓')} ${t.noDirectives}`);
+    }
+    for (const d of p.directives) {
+      const scope = d.scope === '*' ? t.scopeAll : d.scope;
+      const mark = d.kind === 'limiting' ? c.red('✗') : d.kind === 'unofficial' ? c.yellow('!') : c.dim('·');
+      const reason = t.directiveWhy[d.directive];
+      out.push(`  ${mark} ${t.source[d.source]}: ${d.directive} (${scope})${reason ? c.dim(` · ${reason}`) : ''}`);
+    }
+  }
+
+  if (p.challenge) out.push(`  ${c.yellow('!')} ${t.pageChallenge}`);
+  else if (p.status != null && (p.status < 200 || p.status >= 300)) out.push(`  ${c.yellow('!')} ${t.pageNotOk(p.status)}`);
+  else if (p.status != null && !p.isHtml) out.push(`  ${c.dim(t.pageNotHtml)}`);
+  else if (p.words != null) {
+    if (p.textLevel === 'ok') out.push(`  ${c.green('✓')} ${t.textOk(p.words)}`);
+    else if (p.textLevel === 'low') out.push(`  ${c.yellow('!')} ${t.textLow(p.words)}`);
+    else out.push(`  ${c.red('✗')} ${t.textJs(p.words)}`);
+    if (p.textLevel !== 'ok' && p.appShell) out.push(`    ${c.dim(t.appShell)}`);
+    if (p.textLevel !== 'ok' && p.noscriptJs) out.push(`    ${c.dim(t.noscriptJs)}`);
+  }
+  out.push('');
+}
+
+function renderFirewall(f, t, c, out) {
+  const b = f.baseline;
+  const bStatus = b.status == null ? t.fetchError(b.error) : String(b.status);
+  out.push(`${c.bold(t.firewall)}  ${f.url}  (${t.browser}: ${bStatus})`);
+  if (!f.conclusive) {
+    out.push(`  ${c.yellow('!')} ${t.firewallInconclusive(b.challenge ? t.verdict.challenge : bStatus)}`);
+    out.push('');
+    return;
+  }
+  let stopped = 0;
+  let conflicts = 0;
+  let limited = 0;
+  for (const bot of f.bots) {
+    const bad = bot.verdict === 'blocked' || bot.verdict === 'challenge';
+    if (bad) stopped += 1;
+    if (bot.verdict === 'limited') limited += 1;
+    if (bad && bot.robotsAllowed === true) conflicts += 1;
+    const st = bot.status == null ? '-' : String(bot.status);
+    const v = t.verdict[bot.verdict];
+    const colored = bad ? c.red(v) : bot.verdict === 'same' ? c.green(v) : c.yellow(v);
+    if (bot.verdict === 'limited' && bot.robotsAllowed === true) { out.push(`  ${pad(bot.token, 22)}${pad(st, 6)}${colored}`); continue; }
+    let extra = '';
+    if (bad && bot.robotsAllowed === true) extra = c.yellow(` · ${t.robotsAllows}`);
+    if (bad && bot.robotsAllowed === false) extra = c.dim(` · ${t.robotsBlocks}`);
+    out.push(`  ${pad(bot.token, 22)}${pad(st, 6)}${colored}${extra}`);
+  }
+  out.push(`  ${t.firewallSummary(stopped, f.bots.length)}`);
+  if (conflicts) out.push(`  ${c.yellow('!')} ${t.firewallConflict(conflicts)}`);
+  if (limited) out.push(`  ${c.yellow('!')} ${t.limitedNote(limited)}`);
+  out.push(`  ${c.dim(t.firewallCaveat)}`);
+  out.push('');
 }
 
 function truncate(s, n) {

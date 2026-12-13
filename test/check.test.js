@@ -52,8 +52,11 @@ test('full check with robots.txt and llms.txt', async () => {
   assert.equal(r.llms.found, true);
   assert.equal(r.llms.title, 'Example');
   assert.equal(r.llmsFull.found, false);
-  // generic User-Agent, nothing personal
-  assert.ok(fetchImpl.seen.every((s) => s.ua === 'ai-crawler-check/0.1'));
+  // generic User-Agent for the files, a normal browser for the page; nothing personal
+  const files = fetchImpl.seen.filter((s) => /\.txt$/.test(s.url));
+  assert.ok(files.length === 3 && files.every((s) => s.ua === 'ai-crawler-check/0.2'));
+  const page = fetchImpl.seen.find((s) => s.url === 'https://example.com/admin/users');
+  assert.match(page.ua, /^Mozilla\/5\.0 .*Chrome\//);
   // both languages render
   assert.match(renderText(r, { lang: 'en' }), /GPTBot.*BLOCKED/);
   assert.match(renderText(r, { lang: 'es' }), /GPTBot.*BLOQUEADO/);
@@ -104,4 +107,20 @@ test('a local robots.txt can be tested without fetching it', async () => {
   const r = await check('example.com', { robotsText: ROBOTS, skipLlms: true, fetchImpl: fakeFetch({}) });
   assert.equal(r.robots.local, true);
   assert.equal(r.crawlers.find((c) => c.token === 'GPTBot').root.allowed, false);
+});
+
+test('crawlers that share the * group are collapsed into one line', async () => {
+  const r = await check('example.com', { robotsText: ROBOTS, skipLlms: true, skipPage: true, fetchImpl: fakeFetch({}) });
+  const text = renderText(r, { lang: 'es' });
+  assert.match(text, /^GPTBot .*BLOQUEADO/m);
+  assert.doesNotMatch(text, /^ClaudeBot /m);
+  assert.match(text, /Los otros 21 rastreadores: permitidos/);
+  const full = renderText(r, { lang: 'es', full: true });
+  assert.match(full, /^ClaudeBot .*permitido/m);
+  assert.match(text, /no garantiza que una IA te cite/);
+});
+
+test('when every crawler gets the same answer the report says so in one line', async () => {
+  const r = await check('example.com', { robotsText: 'User-agent: *\nDisallow:\n', skipLlms: true, skipPage: true, fetchImpl: fakeFetch({}) });
+  assert.match(renderText(r), /All 22 crawlers: allowed/);
 });

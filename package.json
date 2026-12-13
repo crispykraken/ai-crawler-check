@@ -1,6 +1,6 @@
 {
   "name": "@crispykraken/ai-crawler-check",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "description": "Check whether a site's robots.txt lets AI crawlers in, and whether its llms.txt follows the llmstxt.org format.",
   "author": "Diana Peñas",
   "homepage": "https://github.com/crispykraken/ai-crawler-check#readme",

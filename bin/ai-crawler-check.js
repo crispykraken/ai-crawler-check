@@ -5,8 +5,9 @@ import { renderText } from '../src/report.js';
 
 const HELP = `ai-crawler-check ${VERSION}
 
-Check whether a site's robots.txt lets AI crawlers in, and whether its
-llms.txt follows the llmstxt.org format.
+Check whether a site's robots.txt lets AI crawlers in, whether its
+llms.txt follows the llmstxt.org format, what the page itself tells
+crawlers, and (with --firewall) whether the server blocks AI bots.
 
 Usage:
   ai-crawler-check <url-or-domain> [options]
@@ -18,6 +19,9 @@ Options:
   --lang <en|es>        Report language (default: en)
   --robots-file <file>  Test a local robots.txt instead of fetching one
   --no-llms             Skip the llms.txt check
+  --no-page             Skip the page check (meta robots, X-Robots-Tag, text)
+  --firewall            Also ask for the page as 8 AI bots and compare
+  --full                List every crawler, not only those with own rules
   --timeout <ms>        Timeout per request (default: 10000)
   --user-agent <ua>     User-Agent header for the requests
   --no-color            Plain output without colors
@@ -28,10 +32,11 @@ Examples:
   ai-crawler-check example.com
   ai-crawler-check https://example.com/blog/post --lang es
   ai-crawler-check example.com --path /docs/ --json
+  ai-crawler-check example.com --firewall
 `;
 
 function parseArgs(argv) {
-  const opts = { lang: 'en', color: true, llms: true };
+  const opts = { lang: 'en', color: true, llms: true, page: true };
   const positional = [];
   const needsValue = new Set(['--path', '--lang', '--robots-file', '--timeout', '--user-agent']);
   for (let i = 0; i < argv.length; i += 1) {
@@ -51,6 +56,9 @@ function parseArgs(argv) {
       case '--json': opts.json = true; break;
       case '--no-color': opts.color = false; break;
       case '--no-llms': opts.llms = false; break;
+      case '--no-page': opts.page = false; break;
+      case '--firewall': opts.firewall = true; break;
+      case '--full': opts.full = true; break;
       case '--path': opts.path = value.startsWith('/') ? value : '/' + value; break;
       case '--lang':
         if (!['en', 'es'].includes(value)) throw new Error('--lang must be en or es');
@@ -67,6 +75,7 @@ function parseArgs(argv) {
         positional.push(arg);
     }
   }
+  if (opts.firewall && !opts.page) throw new Error('--firewall needs the page check, so it can\'t be used with --no-page');
   opts.target = positional[0];
   return opts;
 }
@@ -88,10 +97,12 @@ async function main() {
     timeoutMs: opts.timeoutMs,
     userAgent: opts.userAgent,
     skipLlms: !opts.llms,
+    skipPage: !opts.page,
+    firewall: !!opts.firewall,
   };
   if (opts.robotsFile) {
     checkOpts.robotsText = await readFile(opts.robotsFile, 'utf8');
-    if (!opts.target) checkOpts.skipLlms = true;
+    if (!opts.target) { checkOpts.skipLlms = true; checkOpts.skipPage = true; checkOpts.firewall = false; }
   }
 
   let result;
@@ -108,7 +119,7 @@ async function main() {
     console.log(JSON.stringify(result, null, 2));
   } else {
     const color = opts.color && process.stdout.isTTY && !process.env.NO_COLOR;
-    console.log(renderText(result, { lang: opts.lang, color }));
+    console.log(renderText(result, { lang: opts.lang, color, full: !!opts.full }));
   }
 }
 
